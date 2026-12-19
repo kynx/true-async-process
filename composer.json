@@ -2,6 +2,17 @@
     "name": "kynx/true-async-process",
     "description": "Pipe a processes input and output to TrueAsync channels",
     "type": "library",
+    "keywords": [
+        "process",
+        "async",
+        "trueasync",
+        "true-async",
+        "true async",
+        "sidecar",
+        "side car",
+        "logging",
+        "proc_open"
+    ],
     "require": {
         "php": "~8.6.0-dev",
         "ext-pcntl": "*",

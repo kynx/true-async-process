@@ -10,7 +10,7 @@ download (or compile) a working version.
 Once you've done that:
 
 ```shell
-composer install kynx/true-async
+composer install kynx/true-async-process
 ```
 
 ## Quick Start
