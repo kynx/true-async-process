@@ -1,4 +1,5 @@
+/env.example
+/coverage/
 /vendor/
 /.phpcs-cache
 /.phpunit.cache/
-/coverage/

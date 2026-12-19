@@ -20,9 +20,11 @@ Decide what pipes you need and pass them to `Process::start()`:
 ```php
 use Async\Channel;
 use Async\ChannelException;
-use Kynx\TrueAsync\Process;
+use Kynx\TrueAsync\Process\Process;
 
-$out  = new Channel();
+use function Async\spawn;
+
+$out = new Channel();
 
 $process = Process::start(['echo', "...but then again, who does?"], stdOut: $out);
 
@@ -30,12 +32,12 @@ $process = Process::start(['echo', "...but then again, who does?"], stdOut: $out
 spawn(function () use ($out) {
     try {
         while ($message = $out->recv()) {
-            echo "$message\n";    
+            echo "$message\n";
         }
     } catch (ChannelException) {
         return; // exit cleanly if channel has closed
     }
-}
+});
 
 // get on with your life...
 
@@ -44,7 +46,7 @@ assert($exitStatus->code === 0);
 ```
 
 OK, not terribly useful, but it sure beats `proc_open` ;). This pattern's good for stuff like running a process in the 
-background and capturing its output for structured logging.
+background and capturing its output for [structured logging].
 
 > **Note**: If `$process` gets garbage-collected - for instance, you started it in a function that's returned - it will 
 > receive an unceremonious `kill -KILL`. If you care about it, hang on to a reference until you can `$process->await()`.
@@ -59,14 +61,14 @@ Static method to immediately spawns the background process and return the result
   [proc_open] which will take care of escaping arguments. To pass options, add separate elements to the array - ie `
   ['/usr/bin/foo', '--help']`. 
 * `Channel<string>|null $stdOut`, `Channel<string>|null $stdErr`, `Channel<string> $stdIn`: The channels you will 
-  use to communicate with the process.
-* `bool $binary`: read from STDOUT in binary mode. See [Binary mode] below for details.
+  use to communicate with the process. Only wire up channels you will actually read or write.
+* `bool $binary`: read from STDOUT in binary mode.
 * `int|null $chunkSize`: maximum length to read and write from the pipes.
 
 ### `Process::await()`
 
 Blocks until the process completes and returns an `ExitState` object, containing the exit code and details of the 
-signals received. 
+signals received. Pass a `timeout()` cancellation if you don't want to wait forever.
 
 ### `Process::signal()`
 
@@ -76,39 +78,19 @@ Sends a POSIX signal to the process. To gracefully terminate it, use `$process->
 
 Returns the process ID of a running process. Throws an exception if called after the process has terminated.
 
-### Binary mode
+### `ChunkReader`
 
-By default the STDOUT is read with `fgets()` which reads up to a newline or the `$chunkSize` is reached. If enable 
-binary mode you will get `$chunkSize` chunks. You almost certainly do not want to have multiple coroutines reading 
-the same binary channel - you will have no way of splicing the stream back together!
-
-Say you have some CPU-intensive processing to do on the binary data that you want to split across threads and you 
-know each blob of data is separated by a `\x00` character. One strategy would be to have a coroutine buffering the 
-STDOUT stream and passing it to a `ThreadChannel`:
+When reading from STDOUT and STDERR the messages arrive in chunks up to `$chunkSize` bytes in length. You'll 
+probably want to combine long chunks together. `ChunkReader` consumes a `Channel` and a separator characture 
+(defaulting to new-line) and provides a `read()` method for iterating the combined chunks:
 
 ```php
-$out = new Channel();
-$chunks = new ThreadChannel();
+use Kynx\TrueAsync\Process\ChunkReader;
 
-$process = Process::start('/usr/bin/image-generator', stdOut: $out, binary: true);
-spawn(function () use ($out, $chunks) {
-    $buffer = '';
-    while ($chunk = $out->recv()) {
-        $parts = explode("\x00", $chunk);
-        $buffer .= array_shift($parts);
-        foreach ($parts as $part) {
-            $chunks->send($buffer);
-            $buffer = $part;
-        }
-    }
-}); 
-
-for ($i = 0; $i < $numWorkers; $i++) {
-    thread_spawn(function () use ($chunks) {
-        while ($chunk = $chunks->recv()) {
-            // do your CPU-intensive stuff...
-        }
-    });
+$channel = new Channel();
+$reader  = new ChunkReader($channel);
+foreach ($reader->read() as $chunk) {
+    // do something with the string
 }
 ```
 
@@ -123,15 +105,13 @@ trust it that much. If the daemon dies it'd be better to kill everything and let
 So run it as a sidecar:
 
 ```php
-use Async\Channel;
-use Async\ChannelException;
 use TrueAsync\HttpServer;
-use Kynx\TrueAsync\Process;
+use Kynx\TrueAsync\Process\Process;
 
 $server = new HttpServer(/* your server config */);
 $server->addHttpHandler(/* your handler */);
 
-$sidecar = new Process("/usr/sbin/clamd");
+$sidecar = Process::start("/usr/sbin/clamd");
 spawn(function () use ($server, $sidecar) {
     $sidecar->await();
     $server->stop();
@@ -140,9 +120,52 @@ spawn(function () use ($server, $sidecar) {
 $server->start();
 ```
 
-## Threads
+See [sidecar.php] in the `examples` directory for a working example.
 
-...coming soon
+### Structured Logging
+
+If your process is long-running and outputs a lot of messages and the odd error, it can be useful to send those to a 
+logger at different levels:
+
+```php
+use Async\Channel;
+use Kynx\TrueAsync\Process\ChunkReader;
+use Kynx\TrueAsync\Process\Process;
+
+use function Async\spawn;
+
+$logger = getLogger(); // returns a PSR-3 logger
+
+$stdOut = new Channel();
+$stdErr = new Channel();
+
+$process = Process::start('/usr/bin/long-running', stdOut: $stdOut, stdErr: $stdErr);
+
+// STDOUT logs as a NOTICE
+spawn(function () use ($logger, $stdOut) {
+    $reader = new ChunkReader($stdOut);
+
+    foreach ($reader->read() as $message) {
+        $logger->notice($message);
+    }
+});
+
+// STDERR logs as an ERROR
+spawn(function () use ($logger, $stdErr) {
+    $reader = new ChunkReader($stdErr);
+
+    foreach ($reader->read() as $error) {
+        $logger->error($error);
+    }
+});
+
+$process->await();
+```
+
+See [structured_logging.php] in the examples directory for a complete example.
 
 [TrueAsync]: https://true-async.github.io/en/
-
+[structured logging]: #structured-logging
+[proc_open]: https://www.php.net/manual/en/function.proc-open.php
+[sidecar.php]: ./examples/sidecar.php
+[structured_logging.php]: ./examples/structured_logging.php
