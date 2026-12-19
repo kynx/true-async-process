@@ -81,7 +81,7 @@ Returns the process ID of a running process. Throws an exception if called after
 ### `ChunkReader`
 
 When reading from STDOUT and STDERR the messages arrive in chunks up to `$chunkSize` bytes in length. You'll 
-probably want to combine long chunks together. `ChunkReader` consumes a `Channel` and a separator characture 
+probably want to combine long chunks together. `ChunkReader` consumes a `Channel` and a separator charactor 
 (defaulting to new-line) and provides a `read()` method for iterating the combined chunks:
 
 ```php
