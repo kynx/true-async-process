@@ -21,9 +21,9 @@ final readonly class ExitState
     }
 
     /**
-     * // phpcs:disable Squiz.Commenting.FunctionComment.MissingParamName
-     *
      * @internal
+     *
+	 * phpcs:disable Squiz.Commenting.FunctionComment.MissingParamName
      *
      * @param array{
      *     command:  string,
@@ -35,9 +35,9 @@ final readonly class ExitState
      *     termsig:  int,
      *     stopsig:  int,
      * } $status
+	 * phpcs:enable
      * @psalm-internal \Kynx\TrueAsync\Process
      * @psalm-internal \KynxTest\TrueAsync\Process
-     * // phpcs:enable
      */
     public static function fromProcStatus(array $status): self
     {

@@ -82,6 +82,36 @@ By default the STDOUT is read with `fgets()` which reads up to a newline or the 
 binary mode you will get `$chunkSize` chunks. You almost certainly do not want to have multiple coroutines reading 
 the same binary channel - you will have no way of splicing the stream back together!
 
+Say you have some CPU-intensive processing to do on the binary data that you want to split across threads and you 
+know each blob of data is separated by a `\x00` character. One strategy would be to have a coroutine buffering the 
+STDOUT stream and passing it to a `ThreadChannel`:
+
+```php
+$out = new Channel();
+$chunks = new ThreadChannel();
+
+$process = Process::start('/usr/bin/image-generator', stdOut: $out, binary: true);
+spawn(function () use ($out, $chunks) {
+    $buffer = '';
+    while ($chunk = $out->recv()) {
+        $parts = explode("\x00", $chunk);
+        $buffer .= array_shift($parts);
+        foreach ($parts as $part) {
+            $chunks->send($buffer);
+            $buffer = $part;
+        }
+    }
+}); 
+
+for ($i = 0; $i < $numWorkers; $i++) {
+    thread_spawn(function () use ($chunks) {
+        while ($chunk = $chunks->recv()) {
+            // do your CPU-intensive stuff...
+        }
+    });
+}
+```
+
 ## Use cases
 
 ### Sidecar
