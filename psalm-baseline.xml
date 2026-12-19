@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.44.0@810b702c46c6ea83f85d37235b687ac99ddddbec">
+  <file src="src/ExitState.php">
+    <PossiblyUnusedProperty>
+      <code><![CDATA[$signalled]]></code>
+      <code><![CDATA[$stopSignal]]></code>
+      <code><![CDATA[$stopped]]></code>
+    </PossiblyUnusedProperty>
+  </file>
+  <file src="src/Process.php">
+    <RedundantConditionGivenDocblockType>
+      <code><![CDATA[is_resource($pipe)]]></code>
+      <code><![CDATA[is_resource($pipe)]]></code>
+    </RedundantConditionGivenDocblockType>
+    <UnusedProperty>
+      <code><![CDATA[$healthcheck]]></code>
+      <code><![CDATA[$scope]]></code>
+    </UnusedProperty>
+  </file>
+  <file src="src/ProcessException.php">
+    <PossiblyUnusedProperty>
+      <code><![CDATA[$command]]></code>
+    </PossiblyUnusedProperty>
+  </file>
+  <file src="test/ProcessTest.php">
+    <RedundantCondition>
+      <code><![CDATA[assertContains]]></code>
+      <code><![CDATA[assertContains]]></code>
+    </RedundantCondition>
+  </file>
+</files>
