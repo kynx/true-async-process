@@ -30,7 +30,6 @@ use function proc_open;
 use function proc_terminate;
 use function strlen;
 use function substr;
-use function trim;
 
 use const SIGKILL;
 use const SIGTERM;
@@ -255,8 +254,7 @@ final readonly class Process implements ProcessInterface
             return fread($pipe, $chunkSize ?? self::DEFAULT_CHUNK_SIZE);
         }
 
-        $chunk = fgets($pipe, $chunkSize);
-        return $chunk === false ? false : trim($chunk);
+        return fgets($pipe, $chunkSize);
     }
 
     private static function write(array $command, mixed $pipe, string $data, int|null $chunkSize): void

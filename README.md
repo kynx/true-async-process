@@ -49,6 +49,39 @@ background and capturing its output for structured logging.
 > **Note**: If `$process` gets garbage-collected - for instance, you started it in a function that's returned - it will 
 > receive an unceremonious `kill -KILL`. If you care about it, hang on to a reference until you can `$process->await()`.
 
+## Usage
+
+### `Process::start()`
+
+Static method to immediately spawns the background process and return the resulting `Process` object. Arguments:
+
+* `array|string $command`: The command to run. If not an array it will be converted to one before passing to 
+  [proc_open] which will take care of escaping arguments. To pass options, add separate elements to the array - ie `
+  ['/usr/bin/foo', '--help']`. 
+* `Channel<string>|null $stdOut`, `Channel<string>|null $stdErr`, `Channel<string> $stdIn`: The channels you will 
+  use to communicate with the process.
+* `bool $binary`: read from STDOUT in binary mode. See [Binary mode] below for details.
+* `int|null $chunkSize`: maximum length to read and write from the pipes.
+
+### `Process::await()`
+
+Blocks until the process completes and returns an `ExitState` object, containing the exit code and details of the 
+signals received. 
+
+### `Process::signal()`
+
+Sends a POSIX signal to the process. To gracefully terminate it, use `$process->signal(SIGTERM)`.
+
+### `Process::getPid()`
+
+Returns the process ID of a running process. Throws an exception if called after the process has terminated.
+
+### Binary mode
+
+By default the STDOUT is read with `fgets()` which reads up to a newline or the `$chunkSize` is reached. If enable 
+binary mode you will get `$chunkSize` chunks. You almost certainly do not want to have multiple coroutines reading 
+the same binary channel - you will have no way of splicing the stream back together!
+
 ## Use cases
 
 ### Sidecar

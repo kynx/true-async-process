@@ -22,6 +22,7 @@ use function exec;
 use function implode;
 use function posix_kill;
 use function serialize;
+use function trim;
 
 use const SIGKILL;
 use const SIGTERM;
@@ -56,7 +57,7 @@ final class ProcessTest extends TestCase
         $stdOut        = new Channel();
         $this->process = Process::start($cmd, $stdOut);
 
-        $actual = $stdOut->recv();
+        $actual = trim($stdOut->recv(timeout(1000)));
         self::assertSame($expected, $actual);
     }
 
@@ -67,7 +68,7 @@ final class ProcessTest extends TestCase
         $stdOut        = new Channel();
         $this->process = Process::start($cmd, stdOut: $stdOut);
 
-        $actual = $stdOut->recv(timeout(1000));
+        $actual = trim($stdOut->recv(timeout(1000)));
         self::assertSame($expected, $actual);
     }
 
@@ -78,7 +79,7 @@ final class ProcessTest extends TestCase
         $stdErr        = new Channel();
         $this->process = Process::start($cmd, stdErr: $stdErr);
 
-        $actual = $stdErr->recv(timeout(1000));
+        $actual = trim($stdErr->recv(timeout(1000)));
         self::assertSame($expected, $actual);
     }
 
@@ -91,7 +92,7 @@ final class ProcessTest extends TestCase
 
         $actual = [];
         for ($i = 0; $i < 1000; $i++) {
-            $actual[] = $stdOut->recv(timeout(1000));
+            $actual[] = trim($stdOut->recv(timeout(1000)));
         }
 
         self::assertSame($expected, $actual);
@@ -106,7 +107,7 @@ final class ProcessTest extends TestCase
         $this->process = Process::start($cmd, stdOut: $stdOut, stdIn: $stdIn);
 
         $stdIn->send($expected);
-        $actual = $stdOut->recv(timeout(1000));
+        $actual = trim($stdOut->recv(timeout(1000)));
         self::assertSame($expected, $actual);
     }
 
@@ -152,13 +153,11 @@ final class ProcessTest extends TestCase
         $channel       = new Channel();
         $this->process = Process::start($cmd, stdOut: $channel, stdErr: $channel);
 
-        $actual = [
-            $channel->recv(timeout(1000)),
-            $channel->recv(timeout(1000)),
-            $channel->recv(timeout(1000)),
-            $channel->recv(timeout(1000)),
-            $channel->recv(timeout(1000)),
-        ];
+        $actual = [];
+        for ($i = 0; $i < 5; $i++) {
+            $actual[] = trim($channel->recv(timeout(1000)));
+        }
+
         self::assertContains("Output to STDOUT", $actual);
         self::assertContains("Output to STDERR", $actual);
     }
@@ -175,7 +174,7 @@ final class ProcessTest extends TestCase
             $stdIn->send($expected);
         });
         $received = spawn(function () use ($stdOut): mixed {
-            return $stdOut->recv();
+            return trim($stdOut->recv(timeout(1000)));
         });
 
         $actual = await($received, timeout(1000));
