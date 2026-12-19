@@ -2,9 +2,12 @@
 
 Launch background programs and pipe their `STDIN`, `STDOUT` and `STDERR` to async channels.
 
-
-
 ## Installation
+
+This library requires PHP to be built with async support. See the [TrueAsync] project to learn what that's about and
+download (or compile) a working version.
+
+Once you've done that:
 
 ```shell
 composer install kynx/true-async
@@ -43,8 +46,8 @@ assert($exitStatus->code === 0);
 OK, not terribly useful, but it sure beats `proc_open` ;). This pattern's good for stuff like running a process in the 
 background and capturing its output for structured logging.
 
-If `$process` gets garbage-collected - for instance, you started it in a function that's returned - it will receive an
-unceremonious `kill -KILL`. If you care about it, hang on to a reference until you can `$process->await()`.
+> **Note**: If `$process` gets garbage-collected - for instance, you started it in a function that's returned - it will 
+> receive an unceremonious `kill -KILL`. If you care about it, hang on to a reference until you can `$process->await()`.
 
 ## Use cases
 
@@ -74,5 +77,9 @@ spawn(function () use ($server, $sidecar) {
 $server->start();
 ```
 
+## Threads
 
+...coming soon
+
+[TrueAsync]: https://true-async.github.io/en/
 
