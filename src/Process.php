@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kynx\TrueAsync\Process;
 
 use Async\Channel;
-use Async\ChannelCloseReason;
 use Async\ChannelException;
 use Async\Completable;
 use Async\Coroutine;
@@ -23,7 +22,6 @@ use function fclose;
 use function fgets;
 use function fread;
 use function fwrite;
-use function in_array;
 use function is_resource;
 use function proc_get_status;
 use function proc_open;
@@ -41,12 +39,6 @@ final readonly class Process implements ProcessInterface
     private const int STDIN  = 0;
     private const int STDOUT = 1;
     private const int STDERR = 2;
-
-    private const array IGNORED_CHANNEL_CLOSE_REASONS = [
-        ChannelCloseReason::DISPOSED,
-        ChannelCloseReason::EXPLICIT,
-        ChannelCloseReason::SCOPE_DISPOSED,
-    ];
 
     /** @var resource */
     private mixed $process;
@@ -201,7 +193,7 @@ final readonly class Process implements ProcessInterface
                     self::write($command, $pipe, $in, $chunkSize);
                 }
             } catch (ChannelException $exception) {
-                self::checkChannelException($exception);
+                Util::checkChannelClosedException($exception);
             /* } catch (Throwable $throwable) {
                 throw $throwable; // useful when debugging */
             } finally {
@@ -232,7 +224,7 @@ final readonly class Process implements ProcessInterface
                     }
                 }
             } catch (ChannelException $exception) {
-                self::checkChannelException($exception);
+                Util::checkChannelClosedException($exception);
             /* } catch (Throwable $throwable) {
                 throw $throwable; // useful when debugging */
             } finally {
@@ -273,14 +265,5 @@ final readonly class Process implements ProcessInterface
 
             $data = substr($data, $length);
         }
-    }
-
-    private static function checkChannelException(ChannelException $exception): void
-    {
-        if (in_array($exception->reason, self::IGNORED_CHANNEL_CLOSE_REASONS, true)) {
-            return;
-        }
-
-        throw $exception;
     }
 }
