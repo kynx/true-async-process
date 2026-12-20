@@ -55,15 +55,20 @@ background and capturing its output for [structured logging].
 
 ### `Process::start()`
 
-Static method to immediately spawns the background process and return the resulting `Process` object. Arguments:
+Static method to immediately spawn the background process and return the resulting `Process` object.
 
-* `array|string $command`: The command to run. If not an array it will be converted to one before passing to 
+Arguments:
+
+* `$command`: An `array|string` command to run. If not an array it will be cast to one before passing to 
   [proc_open] which will take care of escaping arguments. To pass options, add separate elements to the array - ie `
   ['/usr/bin/foo', '--help']`. 
-* `Channel<string>|null $stdOut`, `Channel<string>|null $stdErr`, `Channel<string> $stdIn`: The channels you will 
-  use to communicate with the process. Only wire up channels you will actually read or write.
-* `bool $binary`: read from STDOUT in binary mode.
-* `int|null $chunkSize`: maximum length to read and write from the pipes.
+* `$stdOut`, `$stdErr`, `$stdIn`: The `Channel<string>`s you will use to communicate with the process. Only wire up
+  channels you will actually read or write, and be aware of [Backpressure].
+* `$binary`: If `true`, read from STDOUT in binary mode. Defaults to `false`. Controls whether the pipe is read by 
+  [fgets] or [fread].
+* `$chunkSize`: maximum length to read and write from the pipes. Defaults to 8192 bytes. See [ChunkReader].
+
+If you don't pass a `$stdOut` or `$stdErr`, those outputs will be suppressed. 
 
 ### `Process::await()`
 
@@ -78,21 +83,21 @@ Sends a POSIX signal to the process. To gracefully terminate it, use `$process->
 
 Returns the process ID of a running process. Throws an exception if called after the process has terminated.
 
-### `ChunkReader`
+### `OutputIterator`
 
 When reading from STDOUT and STDERR the messages arrive in chunks up to `$chunkSize` bytes in length. You'll 
-probably want to combine long chunks together. `ChunkReader` consumes a `Channel` and a separator charactor 
-(defaulting to new-line) and provides a `read()` method for iterating the combined chunks:
+probably want to combine long chunks together. `OutputIterator` consumes a `Channel` and a separator charactor 
+(defaulting to new-line) and iterates the combined chunks:
 
 ```php
-use Kynx\TrueAsync\Process\ChunkReader;
-
-$channel = new Channel();
-$reader  = new ChunkReader($channel);
-foreach ($reader->read() as $chunk) {
-    // do something with the string
+spawn(function () use ($channel) {
+    foreach (new OutputIterator($channel) as $output) {
+        // do something with the string
+    }
 }
 ```
+
+See [structured_logging.php] in then examples directory for working code.
 
 ## Use cases
 
@@ -120,7 +125,7 @@ spawn(function () use ($server, $sidecar) {
 $server->start();
 ```
 
-See [sidecar.php] in the `examples` directory for a working example.
+See [sidecar.php] in the `examples` directory for working code.
 
 ### Structured Logging
 
@@ -129,7 +134,7 @@ logger at different levels:
 
 ```php
 use Async\Channel;
-use Kynx\TrueAsync\Process\ChunkReader;
+use Kynx\TrueAsync\Process\OutputIterator;
 use Kynx\TrueAsync\Process\Process;
 
 use function Async\spawn;
@@ -143,18 +148,14 @@ $process = Process::start('/usr/bin/long-running', stdOut: $stdOut, stdErr: $std
 
 // STDOUT logs as a NOTICE
 spawn(function () use ($logger, $stdOut) {
-    $reader = new ChunkReader($stdOut);
-
-    foreach ($reader->read() as $message) {
+    foreach (new OutputIterator($stdOut) as $message) {
         $logger->notice($message);
     }
 });
 
 // STDERR logs as an ERROR
 spawn(function () use ($logger, $stdErr) {
-    $reader = new ChunkReader($stdErr);
-
-    foreach ($reader->read() as $error) {
+    foreach (new OutputIterator($stdErr) as $error) {
         $logger->error($error);
     }
 });
@@ -162,10 +163,14 @@ spawn(function () use ($logger, $stdErr) {
 $process->await();
 ```
 
-See [structured_logging.php] in the examples directory for a complete example.
+See [structured_logging.php] in the examples directory for working code.
 
 [TrueAsync]: https://true-async.github.io/en/
 [structured logging]: #structured-logging
 [proc_open]: https://www.php.net/manual/en/function.proc-open.php
+[Backpressure]: https://true-async.github.io/en/tutors/07-channels.html#backpressure
+[fgets]: https://www.php.net/manual/en/function.fgetc.php
+[fread]: https://www.php.net/manual/en/function.fread.php
+[ChunkReader]: #chunkreader
 [sidecar.php]: ./examples/sidecar.php
 [structured_logging.php]: ./examples/structured_logging.php

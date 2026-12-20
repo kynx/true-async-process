@@ -12,7 +12,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Async\Channel;
-use Kynx\TrueAsync\Process\ChunkReader;
+use Kynx\TrueAsync\Process\OutputIterator;
 use Kynx\TrueAsync\Process\Process;
 use TrueAsync\HttpRequest;
 use TrueAsync\HttpResponse;
@@ -44,8 +44,7 @@ spawn(function () use ($server, $sidecar): void {
 
 // so we have something to watch...
 spawn(function () use ($out): void {
-    $reader = new ChunkReader($out);
-    foreach ($reader->read() as $line) {
+    foreach (new OutputIterator($out) as $line) {
         echo "$line\n";
     }
 });

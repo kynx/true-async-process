@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KynxTest\TrueAsync\Process;
 
 use Async\Channel;
-use Kynx\TrueAsync\Process\ChunkReader;
+use Kynx\TrueAsync\Process\OutputIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -15,20 +15,19 @@ use function Async\spawn;
 use function implode;
 use function iterator_to_array;
 
-#[CoversClass(ChunkReader::class)]
-final class ChunkReaderTest extends TestCase
+#[CoversClass(OutputIterator::class)]
+final class OutputIteratorTest extends TestCase
 {
     /**
      * @param list<string> $chunks
      * @param list<string> $expected
      */
-    #[DataProvider('chunkProvider')]
-    public function testReadSingleString(array $chunks, array $expected): void
+    #[DataProvider('outputProvider')]
+    public function testIterateSingleString(array $chunks, array $expected): void
     {
         $channel = new Channel();
         $reader  = spawn(function () use ($channel) {
-            $reader = new ChunkReader($channel);
-            return iterator_to_array($reader->read());
+            return iterator_to_array(new OutputIterator($channel));
         });
 
         foreach ($chunks as $chunk) {
@@ -40,7 +39,7 @@ final class ChunkReaderTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    public static function chunkProvider(): array
+    public static function outputProvider(): array
     {
         return [
             'single'                    => [["foo\n"], ["foo"]],
@@ -50,13 +49,12 @@ final class ChunkReaderTest extends TestCase
         ];
     }
 
-    public function testWithNillSeparator(): void
+    public function testIterateNillSeparator(): void
     {
         $expected = ["\x01\x02", "\x03"];
         $channel  = new Channel();
         $reader   = spawn(function () use ($channel) {
-            $reader = new ChunkReader($channel, "\x00");
-            return iterator_to_array($reader->read());
+            return iterator_to_array(new OutputIterator($channel, "\x00"));
         });
 
         $channel->send(implode("\x00", $expected) . "\x00");

@@ -9,7 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Async\Channel;
-use Kynx\TrueAsync\Process\ChunkReader;
+use Kynx\TrueAsync\Process\OutputIterator;
 use Kynx\TrueAsync\Process\Process;
 use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
@@ -23,23 +23,19 @@ $logger->pushHandler(new StreamHandler('php://output'));
 $stdOut = new Channel();
 $stdErr = new Channel();
 
-// set a small chunk size so we can see how ChunkReader combines chunks
+// set a small chunk size so we can see how OutputIterator behaves
 $process = Process::start(['php', __DIR__ . '/bin/logger.php'], stdOut: $stdOut, stdErr: $stdErr, chunkSize: 10);
 
 // STDOUT logs as a NOTICE
 spawn(function () use ($logger, $stdOut) {
-    $reader = new ChunkReader($stdOut);
-
-    foreach ($reader->read() as $message) {
+    foreach (new OutputIterator($stdOut) as $message) {
         $logger->notice($message);
     }
 });
 
 // STDERR logs as an ERROR
 spawn(function () use ($logger, $stdErr) {
-    $reader = new ChunkReader($stdErr);
-
-    foreach ($reader->read() as $error) {
+    foreach (new OutputIterator($stdErr) as $error) {
         $logger->error($error);
     }
 });
