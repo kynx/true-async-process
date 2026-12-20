@@ -23,7 +23,7 @@ interface ProcessInterface
     /**
      * Returns ID of running process
      *
-     * @throws ProcessStateException Thrown if process has already terminated.
+     * @throws StateException Thrown if process has already terminated.
      */
     public function getPid(): int;
 }

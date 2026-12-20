@@ -9,7 +9,7 @@ use function sprintf;
 /**
  * Thrown when a process fails to start
  */
-final class ProcessStartException extends ProcessException
+final class StartException extends ProcessException
 {
     public static function failedToStart(array|string $command, int $type, string $message): self
     {

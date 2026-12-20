@@ -6,10 +6,10 @@ namespace KynxTest\TrueAsync\Process;
 
 use Async\Channel;
 use Kynx\TrueAsync\Process\Process;
-use Kynx\TrueAsync\Process\ProcessStartException;
-use Kynx\TrueAsync\Process\ProcessStateException;
-use Kynx\TrueAsync\Process\ProcessWriteException;
 use Kynx\TrueAsync\Process\SerializationException;
+use Kynx\TrueAsync\Process\StartException;
+use Kynx\TrueAsync\Process\StateException;
+use Kynx\TrueAsync\Process\WriteException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Throwable;
@@ -44,7 +44,7 @@ final class ProcessTest extends TestCase
     public function testStartNonExistentCommandThrowsException(): void
     {
         $cmd = __DIR__ . '/bin/nonexistent.sh';
-        self::expectException(ProcessStartException::class);
+        self::expectException(StartException::class);
         self::expectExceptionMessageIsOrContains('["' . $cmd . '"] failed to start');
 
         Process::start($cmd);
@@ -193,7 +193,7 @@ final class ProcessTest extends TestCase
             $stdIn->send("foo");
             $stdIn->send("bar");
             $this->process->await(timeout(10000));
-        } catch (ProcessWriteException $exception) {
+        } catch (WriteException $exception) {
             self::assertSame('foo', $exception->getMessage());
         } catch (Throwable $throwable) {
             self::fail("Unexpected exception " . $throwable::class);
@@ -255,7 +255,7 @@ final class ProcessTest extends TestCase
         $this->process->signal();
         $this->process->await(timeout(1000));
 
-        self::expectException(ProcessStateException::class);
+        self::expectException(StateException::class);
         self::expectExceptionMessageIsOrContains("not running");
         $this->process->getPid();
     }

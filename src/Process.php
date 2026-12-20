@@ -116,7 +116,7 @@ final readonly class Process implements ProcessInterface
         $process = @proc_open($command, $descriptors, $pipes);
         if ($process === false) {
             $error = error_get_last() ?? [];
-            throw ProcessStartException::failedToStart($command, $error['type'] ?? 0, $error['message'] ?? '');
+            throw StartException::failedToStart($command, $error['type'] ?? 0, $error['message'] ?? '');
         }
 
         $scope = new Scope();
@@ -147,7 +147,7 @@ final readonly class Process implements ProcessInterface
     {
         $status = proc_get_status($this->process);
         if (! $status['running']) {
-            throw ProcessStateException::notRunning($this->command);
+            throw StateException::notRunning($this->command);
         }
 
         return $status['pid'];
@@ -260,7 +260,7 @@ final readonly class Process implements ProcessInterface
             $length  = strlen(substr($data, 0, $chunkSize));
             $written = (int) fwrite($pipe, $data, $length);
             if ($written < $length) {
-                throw ProcessWriteException::invalidBytes($command, $length, $written);
+                throw WriteException::invalidBytes($command, $length, $written);
             }
 
             $data = substr($data, $length);

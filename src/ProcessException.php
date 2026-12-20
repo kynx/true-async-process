@@ -11,6 +11,9 @@ use function json_encode;
 
 use const JSON_UNESCAPED_SLASHES;
 
+/**
+ * Base class for catchable exceptions thrown by processes
+ */
 abstract class ProcessException extends RuntimeException
 {
     public readonly array|string $command;

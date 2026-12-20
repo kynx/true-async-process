@@ -6,7 +6,10 @@ namespace Kynx\TrueAsync\Process;
 
 use function sprintf;
 
-final class ProcessStateException extends ProcessException
+/**
+ * Thrown when process is not in a state that supports the requested operation
+ */
+final class StateException extends ProcessException
 {
     public static function notRunning(array|string $command): self
     {

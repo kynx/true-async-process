@@ -17,13 +17,16 @@ final readonly class Util
         ChannelCloseReason::SCOPE_DISPOSED,
     ];
 
+    /**
+     * Returns true if channel has been deliberately closed (not a timeout or deadlock)
+     */
     public static function isChannelClosedException(ChannelException $exception): bool
     {
         return in_array($exception->reason, self::CHANNEL_CLOSE_REASONS, true);
     }
 
     /**
-     * Rethrows exception if it is not caused by a closed channel
+     * Rethrows exception if it is not caused by a deliberately closed channel (not a timeout or deadlock)
      *
      * @throws ChannelException
      */
