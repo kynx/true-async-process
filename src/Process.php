@@ -243,10 +243,10 @@ final readonly class Process implements ProcessInterface
         }
 
         if ($binary) {
-            return fread($pipe, $chunkSize ?? self::DEFAULT_CHUNK_SIZE);
+            return @fread($pipe, $chunkSize ?? self::DEFAULT_CHUNK_SIZE);
         }
 
-        return fgets($pipe, $chunkSize);
+        return @fgets($pipe, $chunkSize);
     }
 
     private static function write(array $command, mixed $pipe, string $data, int|null $chunkSize): void
