@@ -242,6 +242,7 @@ final readonly class Process implements ProcessInterface
             return false;
         }
 
+        // suppress race `Notice: fgets(): Read of 8192 bytes failed with async IO error: Scope was cancelled`
         if ($binary) {
             return @fread($pipe, $chunkSize ?? self::DEFAULT_CHUNK_SIZE);
         }

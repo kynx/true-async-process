@@ -60,13 +60,13 @@ Static method to immediately spawn the background process and return the resulti
 Arguments:
 
 * `$command`: An `array|string` command to run. If not an array it will be cast to one before passing to 
-  [proc_open] which will take care of escaping arguments. To pass options, add separate elements to the array - ie `
-  ['/usr/bin/foo', '--help']`. 
+  [proc_open], which takes care of escaping arguments. To pass options, use the array syntax:
+  `['/usr/bin/foo', '--help']`. 
 * `$stdOut`, `$stdErr`, `$stdIn`: The `Channel<string>`s you will use to communicate with the process. Only wire up
   channels you will actually read or write, and be aware of [Backpressure].
 * `$binary`: If `true`, read from STDOUT in binary mode. Defaults to `false`. Controls whether the pipe is read by 
   [fgets] or [fread].
-* `$chunkSize`: maximum length to read and write from the pipes. Defaults to 8192 bytes. See [OutputIterator].
+* `$chunkSize`: Maximum length to read and write from the pipes. Defaults to 8192 bytes. See [OutputIterator].
 
 If you don't pass a `$stdOut` or `$stdErr`, those outputs will be suppressed. 
 
@@ -86,8 +86,8 @@ Returns the process ID of a running process. Throws an exception if called after
 ### `OutputIterator`
 
 When reading from STDOUT and STDERR the messages arrive in chunks up to `$chunkSize` bytes in length. You'll 
-probably want to combine long chunks together. `OutputIterator` consumes a `Channel` and a separator charactor 
-(defaulting to new-line) and iterates the combined chunks:
+probably want to combine long chunks together. `OutputIterator` consumes a `Channel` and a separator string 
+(defaulting to new-line) so you can iterate the combined chunks:
 
 ```php
 spawn(function () use ($channel) {
