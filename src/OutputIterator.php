@@ -25,8 +25,20 @@ final readonly class OutputIterator implements IteratorAggregate
      * @param Channel<string> $channel
      * @param non-empty-string $separator
      */
-    public function __construct(private Channel $channel, private string $separator = "\n")
+    private function __construct(private Channel $channel, private string $separator, private bool $outputIncomplete)
     {
+    }
+
+    /**
+     * Named constructor
+     *
+     * @param Channel<string> $channel
+     * @param non-empty-string $separator
+     * @param bool $outputIncomplete If true, final chunk not terminsted by `$separator` will be output
+     */
+    public static function from(Channel $channel, string $separator = "\n", bool $outputIncomplete = false): self
+    {
+        return new self($channel, $separator, $outputIncomplete);
     }
 
     /**
@@ -48,6 +60,10 @@ final readonly class OutputIterator implements IteratorAggregate
             }
         } catch (ChannelException $exception) {
             Util::checkChannelClosedException($exception);
+        }
+
+        if ($this->outputIncomplete && $buffer !== '') {
+            yield $buffer;
         }
     }
 }

@@ -28,14 +28,14 @@ $process = Process::start(['php', __DIR__ . '/bin/logger.php'], stdOut: $stdOut,
 
 // STDOUT logs as a NOTICE
 spawn(function () use ($logger, $stdOut) {
-    foreach (new OutputIterator($stdOut) as $message) {
+    foreach (OutputIterator::from($stdOut) as $message) {
         $logger->notice($message);
     }
 });
 
 // STDERR logs as an ERROR
 spawn(function () use ($logger, $stdErr) {
-    foreach (new OutputIterator($stdErr) as $error) {
+    foreach (OutputIterator::from($stdErr) as $error) {
         $logger->error($error);
     }
 });

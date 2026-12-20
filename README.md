@@ -91,7 +91,7 @@ probably want to combine long chunks together. `OutputIterator` consumes a `Chan
 
 ```php
 spawn(function () use ($channel) {
-    foreach (new OutputIterator($channel) as $output) {
+    foreach (OutputIterator::from($channel) as $output) {
         // do something with the string
     }
 }
@@ -148,14 +148,14 @@ $process = Process::start('/usr/bin/long-running', stdOut: $stdOut, stdErr: $std
 
 // STDOUT logs as a NOTICE
 spawn(function () use ($logger, $stdOut) {
-    foreach (new OutputIterator($stdOut) as $message) {
+    foreach (OutputIterator::from($stdOut) as $message) {
         $logger->notice($message);
     }
 });
 
 // STDERR logs as an ERROR
 spawn(function () use ($logger, $stdErr) {
-    foreach (new OutputIterator($stdErr) as $error) {
+    foreach (OutputIterator::from($stdErr) as $error) {
         $logger->error($error);
     }
 });

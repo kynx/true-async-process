@@ -27,7 +27,7 @@ final class OutputIteratorTest extends TestCase
     {
         $channel = new Channel();
         $reader  = spawn(function () use ($channel) {
-            return iterator_to_array(new OutputIterator($channel));
+            return iterator_to_array(OutputIterator::from($channel));
         });
 
         foreach ($chunks as $chunk) {
@@ -54,7 +54,7 @@ final class OutputIteratorTest extends TestCase
         $expected = ["\x01\x02", "\x03"];
         $channel  = new Channel();
         $reader   = spawn(function () use ($channel) {
-            return iterator_to_array(new OutputIterator($channel, "\x00"));
+            return iterator_to_array(OutputIterator::from($channel, "\x00"));
         });
 
         $channel->send(implode("\x00", $expected) . "\x00");
@@ -62,5 +62,20 @@ final class OutputIteratorTest extends TestCase
 
         $actual = await($reader);
         self::assertSame($expected, $actual);
+    }
+
+    public function testIteratorOutputsIncompleteChunk(): void
+    {
+        $expected = 'foo';
+        $channel  = new Channel();
+        $reader   = spawn(function () use ($channel) {
+            return iterator_to_array(OutputIterator::from($channel, outputIncomplete: true));
+        });
+
+        $channel->send($expected);
+        $channel->close();
+
+        $actual = await($reader);
+        self::assertSame([$expected], $actual);
     }
 }

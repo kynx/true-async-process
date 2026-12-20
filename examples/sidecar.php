@@ -44,7 +44,7 @@ spawn(function () use ($server, $sidecar): void {
 
 // so we have something to watch...
 spawn(function () use ($out): void {
-    foreach (new OutputIterator($out) as $line) {
+    foreach (OutputIterator::from($out) as $line) {
         echo "$line\n";
     }
 });
