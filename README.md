@@ -66,7 +66,7 @@ Arguments:
   channels you will actually read or write, and be aware of [Backpressure].
 * `$binary`: If `true`, read from STDOUT in binary mode. Defaults to `false`. Controls whether the pipe is read by 
   [fgets] or [fread].
-* `$chunkSize`: maximum length to read and write from the pipes. Defaults to 8192 bytes. See [ChunkReader].
+* `$chunkSize`: maximum length to read and write from the pipes. Defaults to 8192 bytes. See [OutputIterator].
 
 If you don't pass a `$stdOut` or `$stdErr`, those outputs will be suppressed. 
 
@@ -97,7 +97,7 @@ spawn(function () use ($channel) {
 }
 ```
 
-See [structured_logging.php] in then examples directory for working code.
+See [structured_logging.php] in the examples directory for working code.
 
 ## Use cases
 
@@ -171,6 +171,6 @@ See [structured_logging.php] in the examples directory for working code.
 [Backpressure]: https://true-async.github.io/en/tutors/07-channels.html#backpressure
 [fgets]: https://www.php.net/manual/en/function.fgetc.php
 [fread]: https://www.php.net/manual/en/function.fread.php
-[ChunkReader]: #chunkreader
+[OutputIterator]: #outputiterator
 [sidecar.php]: ./examples/sidecar.php
 [structured_logging.php]: ./examples/structured_logging.php
